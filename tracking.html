@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tracking DO - SITTA Vue.js</title>
+    
+    <!-- CSS Metal Dark dari Tugas 1 -->
+    <link rel="stylesheet" href="css/style.css">
+    
+    <!-- Vue.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/vue@2.7.14/dist/vue.js"></script>
+    
+</head>
+<body>
+
+<!-- ============================================================ -->
+<!--                       1. HEADER UTAMA                        -->
+<!-- ============================================================ -->
+<header class="main-header">
+    <div class="container" style="max-width: 100%; padding: 0 var(--spacing-xxl);">
+        <div class="header-top">
+            <img src="assets/img/logo-ut.png" alt="Logo UT" class="logo-img">
+            <div class="header-text">
+                <h1>Tracking Delivery Order - Vue.js</h1>
+                <span>Universitas Terbuka</span>
+            </div>
+        </div>
+    </div>
+</header>
+
+<!-- ============================================================ -->
+<!--                       2. NAVIGASI MENU                       -->
+<!-- ============================================================ -->
+<nav class="main-nav">
+    <div class="container" style="max-width: 100%; padding: 0 var(--spacing-xxl);">
+        <a href="index.html" class="nav-btn">Menu Utama</a>
+        <a href="stok.html" class="nav-btn">📦 Stok Bahan Ajar</a>
+        <a href="tracking.html" class="nav-btn active">🚚 Tracking DO</a>
+    </div>
+</nav>
+
+<!-- ============================================================ -->
+<!--              3. KONTEN UTAMA - APLIKASI VUE.JS               -->
+<!-- ============================================================ -->
+<main class="container" id="app" style="max-width: 100%; padding: 0 var(--spacing-xxl); margin-top: var(--spacing-xxl);">
+    
+    <!-- Judul Halaman -->
+    <h2 style="margin-bottom: var(--spacing-xxl); color: var(--text-main); font-family: var(--font-metal); font-size: var(--font-size-xxl); letter-spacing: 3.5px; text-align: center">
+        🚚 Manajemen Delivery Order
+    </h2>
+
+    <!-- ======================================== -->
+    <!-- 3.1 FORM INPUT DO BARU                   -->
+    <!-- ======================================== -->
+    <section class="tracking-form-container">
+        <h3 style="color: #fff; margin-bottom: 20px; font-size: var(--font-size-lg); font-weight: bold; text-transform: uppercase; letter-spacing: 1px;">
+            📝 Buat Delivery Order Baru
+        </h3>
+        
+        <!-- FORM GRID 4 KOLOM -->
+        <form @submit.prevent="simpanTracking" class="tracking-grid-form">
+            <!-- Baris 1 -->
+            <div class="form-item">
+                <label>Nomor DO (Auto)</label>
+                <input type="text" v-model="form.noDO" readonly placeholder="DO2026-0000">
+            </div>
+            <div class="form-item">
+                <label>NIM *</label>
+                <input type="text" v-model="form.nim" required placeholder="Masukkan NIM">
+            </div>
+            <div class="form-item">
+                <label>Nama Mahasiswa *</label>
+                <input type="text" v-model="form.nama" required placeholder="Nama Lengkap">
+            </div>
+            <div class="form-item">
+                <label>Paket Bahan Ajar *</label>
+                <select v-model="selectedPaket" required>
+                    <option value="" disabled selected>Pilih Paket</option>
+                    <option v-for="pkt in paketList" :key="pkt.kode" :value="pkt">
+                        {{ pkt.kode }} | {{ pkt.nama }} 
+                    </option>
+                </select>
+            </div>
+
+            <!-- Baris 2 -->
+            <div class="form-item">
+                <label>Ekspedisi *</label>
+                <select v-model="form.ekspedisi" required>
+                    <option value="" disabled selected>Pilih Ekspedisi</option>
+                    <option v-for="pengiriman in pengirimanList" :key="pengiriman.kode" :value="pengiriman.nama">
+                        {{ pengiriman.nama }}
+                    </option>
+                </select>
+            </div>
+            <div class="form-item">
+                <label>Tanggal Kirim</label>
+                <input type="date" v-model="form.tanggalKirim" required>
+            </div>
+            <div class="form-item">
+                <label>Total Harga</label>
+                <input type="text" :value="formatRupiah(totalHarga)" readonly placeholder="Rp 0">
+            </div>
+            <div class="form-item action-item">
+                <button type="submit" class="btn-submit-do">
+                    💾 Simpan DO
+                </button>
+            </div>
+        </form>
+
+        <!-- ======================================== -->
+        <!-- DETAIL PAKET (Muncul Otomatis)           -->
+        <!-- ======================================== -->
+        <div v-if="selectedPaket" class="paket-rincian-box">
+            <div class="rincian-header">
+                📦 <label>Rincian Paket: {{ selectedPaket.nama }}</label>
+            </div>
+            
+            <!-- List Item Paket -->
+            <div class="rincian-items">
+                <div class="rincian-item" v-for="(item, index) in selectedPaket.isi" :key="index">
+                    <div class="item-info">
+                        <span class="item-kode">{{ item.kode }}</span>
+                        <span class="item-nama">- {{ item.nama }}</span>
+                    </div>
+                    <div class="item-harga">{{ formatRupiah(item.harga) }}</div>
+                </div>
+            </div>
+            
+            <!-- Total Harga -->
+            <div class="rincian-total">
+                <span>Total Harga:</span>
+                <span class="total-amount">{{ formatRupiah(selectedPaket.harga) }}</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- ======================================== -->
+    <!-- 3.2 DAFTAR TRACKING DO                   -->
+    <!-- ======================================== -->
+        <h3 style="color: #fff; margin-top: 90px; margin-bottom: 20px; font-size: 1.2rem; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; padding-left: 25px;">
+            📋 Riwayat Delivery Order
+        </h3>
+
+    <section class="table-container">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th style="width: 80px;">No DO</th>
+                    <th style="width: 80px;">Tanggal</th>
+                    <th style="width: 200px;">Data Mahasiswa</th>
+                    <th style="width: 100px;">Ekspedisi</th>
+                    <th style="width: 80px;">Paket</th>
+                    <th style="width: 120px;">Total</th>
+                    <th style="width: 170px;">Status / Riwayat</th>
+                    <th style="width: 80px;">Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- List Rendering dari array trackingData -->
+                <tr v-for="item in trackingData" :key="item.noDO">
+                    <td style="font-weight: bold">{{ item.noDO }}</td>
+                    <td>{{ item.tanggalKirim }}</td>
+                    <td>
+                        <strong>{{ item.nama }}</strong><br>
+                        <small>NIM: {{ item.nim }}</small>
+                    </td>
+                    <td>{{ item.ekspedisi }}</td>
+                    <td><span style="font-size: 0.8rem; background: #333; padding: 2px 5px; border-radius: 3px;">{{ item.kodePaket || item.paket }}</span></td>
+                    <td style="color: #00ff00;">{{ formatRupiah(item.total) }}</td>
+                    
+                    <!-- KOLOM STATUS / RIWAYAT (UPDATED) -->
+                    <td style="text-align: center;">
+                        <!-- Badge Status Pengiriman -->
+                        <div style="margin-bottom: 10px;">
+                            <span v-if="item.status === 'Terkirim'" 
+                                style="background: #00aa00; color: #fff; padding: 4px 12px; border-radius: 4px; font-size: 0.85rem; font-weight: bold;">
+                                ✅ Terkirim
+                            </span>
+                            <span v-else 
+                                style="background: #ffaa00; color: #000; padding: 4px 12px; border-radius: 4px; font-size: 0.85rem; font-weight: bold;">
+                                🚚 {{ item.status }}
+                            </span>
+                        </div>
+                        
+                        <!-- Tombol Lihat Riwayat -->
+                        <button @click="openHistoryModal(item)" 
+                                style="background: var(--red); color: #fff; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer; font-size: 0.85rem; font-weight: bold; transition: 0.3s;"
+                                title="Klik untuk lihat riwayat lengkap">
+                            📋 Riwayat
+                        </button>
+                    </td>
+                    
+                    <td style="text-align: center;">
+                        <button @click="hapusTracking(item.noDO)" class="btn-delete" style="padding: 5px 10px; font-size: 0.7rem; cursor: pointer">
+                            🗑️ Hapus
+                        </button>
+                    </td>
+                </tr>
+                
+                <!-- Empty State -->
+                <tr v-if="trackingData.length === 0">
+                    <td colspan="8" style="text-align: center; padding: 40px; color: var(--text-muted);">
+                        ⚠️ Belum ada data Delivery Order
+                    </td>
+                </tr>
+            </tbody>
+
+             <!-- ======================================== -->
+    <!-- 3.4 MODAL RIWAYAT PENGIRIMAN    -->
+    <!-- ======================================== -->
+    <div v-if="showHistoryModal" 
+         class="modal-overlay" 
+         @click="closeHistoryModal"
+         style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 9999; display: flex; justify-content: center; align-items: center; backdrop-filter: blur(5px);">
+        
+        <div class="modal-content" 
+             @click.stop
+             style="background: linear-gradient(135deg, #1a1a1a 0%, #0a0a0a 100%); border: 2px solid var(--red); border-radius: 12px; width: 90%; max-width: 600px; box-shadow: 0 0 60px rgba(179, 0, 0, 0.6); animation: modalPop 0.3s ease; overflow: hidden;">
+            
+            <!-- Modal Header -->
+            <div style="background: linear-gradient(90deg, var(--red) 0%, var(--red-dark) 100%); padding: 20px; display: flex; align-items: center; gap: 15px; border-bottom: 2px solid rgba(255,255,255,0.1);">
+                <img src="assets/img/logo-ut.png" alt="UT" style="width: 40px; height: auto;">
+                <div style="flex: 1;">
+                    <h3 style="margin: 0; color: #fff; font-size: var(--font-size-lg);">📦 Riwayat Pengiriman</h3>
+                    <p style="margin: 0; color: #ffffff; font-size: var(--font-size-sm);">{{ historyModalData.noDO }} - {{ historyModalData.nama }}</p>
+                </div>
+                <button @click="closeHistoryModal" 
+                        style="background: transparent; border: none; color: #fff; font-size: 2rem; cursor: pointer; line-height: 1; transition: 0.3s;"
+                        title="Tutup">
+                    &times;
+                </button>
+            </div>
+            
+            <!-- Modal Body (Timeline) -->
+            <div style="padding: 30px; background: #000; max-height: 500px; overflow-y: auto;">
+                
+                <!-- Info Paket -->
+                <div style="background: #111; padding: 15px; border-radius: 8px; margin-bottom: 25px; border-left: 4px solid var(--red);">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 0.9rem;">
+                        <div><strong style="color: var(--text-dim);">Ekspedisi:</strong><br><span style="color: #fff;">{{ historyModalData.ekspedisi }}</span></div>
+                        <div><strong style="color: var(--text-dim);">Paket:</strong><br><span style="color: #fff;">{{ historyModalData.namaPaket || historyModalData.paket }}</span></div>
+                        <div><strong style="color: var(--text-dim);">Tanggal Kirim:</strong><br><span style="color: #fff;">{{ historyModalData.tanggalKirim }}</span></div>
+                        <div><strong style="color: var(--text-dim);">Total:</strong><br><span style="color: #00ff00;">{{ formatRupiah(historyModalData.total) }}</span></div>
+                    </div>
+                </div>
+                
+                <!-- Timeline Riwayat -->
+                <h4 style="color: var(--text-main); margin-bottom: 20px">📍 Perjalanan Paket</h4>
+                
+                <div v-if="historyModalData.perjalanan && historyModalData.perjalanan.length > 0">
+                    <div v-for="(history, index) in historyModalData.perjalanan" :key="index" 
+                         style="position: relative; padding-left: 30px; margin-bottom: 25px; border-left: 2px solid var(--border);">
+                        
+                        <!-- Dot Timeline (FIXED: pakai :style binding) -->
+                        <div :style="{ 
+                                position: 'absolute', 
+                                left: '-6px', 
+                                top: '0', 
+                                width: '12px', 
+                                height: '12px', 
+                                borderRadius: '50%', 
+                                background: index === 0 ? '#00ff00' : '#b30000',
+                                border: '2px solid #000',
+                                boxShadow: index === 0 ? '0 0 10px #00ff00' : '0 0 10px #b30000'
+                            }">
+                        </div>
+                        
+                        <!-- Konten Riwayat -->
+                        <div style="background: #111; padding: 15px; border-radius: 6px;">
+                            <div :style="{ 
+                                    color: index === 0 ? '#00ff00' : '#ffaa00', 
+                                    fontWeight: 'bold', 
+                                    fontSize: '0.9rem', 
+                                    marginBottom: '5px' 
+                                }">
+                                {{ history.waktu }}
+                            </div>
+                            <div style="color: var(--text-main); font-size: 0.95rem;">
+                                {{ history.keterangan }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div v-else style="text-align: center; padding: 40px; color: var(--text-muted);">
+                    ⏳ Belum ada riwayat perjalanan
+                </div>
+                
+            </div>
+            
+            <!-- Modal Footer -->
+            <div style="padding: 20px; text-align: center; border-top: 1px solid #333;">
+                <button @click="closeHistoryModal" 
+                        class="btn btn-primary"
+                        style="padding: 12px 40px; background: var(--red); color: #fff; border: none; border-radius: 6px; font-size: var(--font-size-md); cursor: pointer; transition: 0.3s;">
+                    Tutup
+                </button>
+            </div>
+        </div>
+    </div>
+   
+            
+        </table>
+    </section>
+
+    <!-- Modal Konfirmasi Hapus -->
+    <div v-if="showConfirmModal" 
+         class="modal-overlay"
+         @click="closeConfirmModal">
+        <div class="modal-content-confirm" @click.stop>
+            <div class="modal-icon-warning">⚠️</div>
+            <h3 class="modal-title">Konfirmasi Hapus</h3>
+            <p class="modal-message" v-html="confirmMessage"></p>
+            <div class="modal-actions">
+                <button @click="closeConfirmModal" class="btn-modal-cancel">Batal</button>
+                <button @click="executeDelete" class="btn-modal-delete">Hapus DO</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Notifikasi (Success/Error) -->
+    <div v-if="showNotification" 
+         class="notification-toast"
+         :class="notificationType">
+        <span class="notification-icon">{{ notificationIcon }}</span>
+        <span class="notification-text">{{ notificationMessage }}</span>
+    </div>
+
+</main>
+
+<!-- ============================================================ -->
+<!--                        4. FOOTER                             -->
+<!-- ============================================================ -->
+<footer class="main-footer">
+    <p>&copy; 2026 Universitas Terbuka - SITTA Vue.js - Tugas Praktik 2</p>
+</footer>
+
+<!-- ============================================================ -->
+<!--              5. VUE.JS APPLICATION LOGIC                     -->
+<!-- ============================================================ -->
+
+<!-- Load Data Dummy -->
+<script src="js/data-dummy.js"></script>
+
+<!-- Load Vue Logic Tracking -->
+<script src="js/tracking-app.js"></script>
+
+</body>
+</html>

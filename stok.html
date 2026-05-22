@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stok Bahan Ajar - SITTA Vue.js</title>
+    
+    <!-- CSS Metal Dark dari Tugas 1 -->
+    <link rel="stylesheet" href="css/style.css">
+    
+    <!-- Vue.js CDN (versi 2.x sesuai modul) -->
+    <script src="https://cdn.jsdelivr.net/npm/vue@2.7.14/dist/vue.js"></script>
+    
+</head>
+<body>
+
+<!-- ============================================================ -->
+<!--                       1. HEADER UTAMA                        -->
+<!-- Section ini muncul di semua halaman sebagai identitas sistem -->
+<!-- ============================================================ -->
+<header class="main-header">
+    <div class="container" style="max-width: 100%; padding: 0 var(--spacing-xxl);">
+        <div class="header-top">
+            <img src="assets/img/logo-ut.png" alt="Logo UT" class="logo-img">
+            <div class="header-text">
+                <h1>Stok Bahan Ajar - Vue.js</h1>
+                <span>Universitas Terbuka</span>
+            </div>
+        </div>
+    </div>
+</header>
+
+<!-- ============================================================ -->
+<!--                       2. NAVIGASI MENU                       -->
+<!--            Berisi link menuju ke seluruh fitur sistem        -->
+<!-- ============================================================ -->
+<nav class="main-nav">
+    <div class="container" style="max-width: 100%; padding: 0 var(--spacing-xxl);">
+        <a href="index.html" class="nav-btn">Menu Utama</a>
+        <a href="stok.html" class="nav-btn active">📦 Stok Bahan Ajar</a>
+        <a href="tracking.html" class="nav-btn">🚚 Tracking DO</a>
+    </div>
+</nav>
+
+<!-- ============================================================ -->
+<!--               3. KONTEN UTAMA - APLIKASI VUE.JS              -->
+<!-- ============================================================ -->
+<main class="container" id="app" style="max-width: 100%; padding: 0 var(--spacing-xxl); margin-top: var(--spacing-xxl);">
+    <h2 style="margin-bottom: var(--spacing-xxl);
+        color: var(--text-main);
+        font-family: var(--font-metal);
+        font-size: var(--font-size-xxl);
+        letter-spacing: 3.5px;
+        text-align: center">📦 Kelola Stok Bahan Ajar</h2>
+
+    <!-- ======================================== -->
+    <!-- 3.1 FILTER & SORT SECTION                -->
+    <!-- ======================================== -->
+    <section class="filter-section">
+        <h3 style="color: var(--text-main);
+            margin-bottom: var(--spacing-md);
+            font-size: var(--font-size-lg)">🔍 Filter & Urutkan Data</h3>
+        
+        <div class="filter-row">
+            <!-- Filter UT-Daerah -->
+            <div class="filter-group">
+                <label for="filterUpbjj">UT-Daerah</label>
+                <select id="filterUpbjj" v-model="filters.upbjj">
+                    <option value="">Semua Daerah</option>
+                    <option v-for="upbjj in upbjjList" :key="upbjj" :value="upbjj">{{ upbjj }}</option>
+                </select>
+            </div>
+
+            <!-- Filter Kategori (Dependent Options) -->
+            <div class="filter-group">
+                <label for="filterKategori">Kategori</label>
+                <select id="filterKategori" v-model="filters.kategori" :disabled="!filters.upbjj">
+                    <option value="">Semua Kategori</option>
+                    <option v-for="kategori in availableKategori" :key="kategori" :value="kategori">{{ kategori }}</option>
+                </select>
+            </div>
+
+            <!-- Filter Stok Menipis & Kosong -->
+            <div class="filter-group filter-checkbox-container">
+                <label class="filter-checkbox-item">
+                    <input type="checkbox" v-model="filters.stokMenipis">
+                    <span >Stok &lt; Safety</span>
+                </label>
+                <label class="filter-checkbox-item">
+                    <input type="checkbox" v-model="filters.stokKosong">
+                    <span>Stok = 0</span>
+                </label>
+            </div>
+        </div>
+
+        <!-- Sort Options -->
+        <div class="filter-row" style="margin-top: var(--spacing-md);">
+            <div class="filter-group">
+                <label for="sortBy">Urutkan Berdasarkan</label>
+                <select id="sortBy" v-model="sort.by">
+                    <option value="judul">Judul (A-Z)</option>
+                    <option value="qty">Stok (Rendah-Tinggi)</option>
+                    <option value="harga">Harga (Murah-Mahal)</option>
+                </select>
+                </div>
+            <div class="filter-group">
+                <label for="sortOrder">Urutan</label>
+                <select id="sortOrder" v-model="sort.order">
+                    <option value="asc">Naik ↑</option>
+                    <option value="desc">Turun ↓</option>
+                </select>
+            </div>
+            <div class="filter-group filter-button-group">
+                <button @click="resetFilters" class="btn btn-primary btn-reset">🔄 Reset Filter</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ======================================== -->
+    <!-- 3.2 FORM TAMBAH/EDIT DATA                -->
+    <!-- ======================================== -->
+    <section class="form-modal" v-if="showForm">
+        <h3 style="color: var(--text-main); margin-bottom: var(--spacing-md);">
+            {{ isEditing ? '✏️ Edit Data' : '➕ Tambah Data Baru' }}
+        </h3>
+        
+        <form @submit.prevent="submitForm">
+            <div class="form-row">
+                <!-- Kode (Readonly saat edit) -->
+                <div class="filter-group">
+                    <label for="formKode">Kode *</label>
+                    <input type="text" id="formKode" v-model="form.kode" :readonly="isEditing" :class="{ 'input-error': errors.kode }" placeholder="Contoh: EKMA4116">
+                    <span v-if="errors.kode" class="error-message">{{ errors.kode }}</span>
+                </div>
+
+                <!-- Judul -->
+                <div class="filter-group">
+                    <label for="formJudul">Judul *</label>
+                    <input type="text" id="formJudul" v-model="form.judul" :class="{ 'input-error': errors.judul }" placeholder="Contoh: Pengantar Manajemen">
+                    <span v-if="errors.judul" class="error-message">{{ errors.judul }}</span>
+                </div>
+
+                <!-- Kategori -->
+                <div class="filter-group">
+                    <label for="formKategori">Kategori *</label>
+                    <select id="formKategori" v-model="form.kategori" :class="{ 'input-error': errors.kategori }">
+                        <option value="">Pilih Kategori</option>
+                        <option v-for="kat in kategoriList" :key="kat" :value="kat">{{ kat }}</option>
+                    </select>
+                    <span v-if="errors.kategori" class="error-message">{{ errors.kategori }}</span>
+                </div>
+
+                <!-- UT-Daerah -->
+                <div class="filter-group">
+                    <label for="formUpbjj">UT-Daerah *</label>
+                    <select id="formUpbjj" v-model="form.upbjj" :class="{ 'input-error': errors.upbjj }">
+                        <option value="">Pilih Daerah</option>
+                        <option v-for="upbjj in upbjjList" :key="upbjj" :value="upbjj">{{ upbjj }}</option>
+                    </select>
+                    <span v-if="errors.upbjj" class="error-message">{{ errors.upbjj }}</span>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <!-- Lokasi Rak -->
+                <div class="filter-group">
+                    <label for="formLokasiRak">Lokasi Rak *</label>
+                    <input type="text" id="formLokasiRak" v-model="form.lokasiRak" :class="{ 'input-error': errors.lokasiRak }" placeholder="Contoh: R1-A3">
+                    <span v-if="errors.lokasiRak" class="error-message">{{ errors.lokasiRak }}</span>
+                </div>
+
+                <!-- Harga -->
+                <div class="filter-group">
+                    <label for="formHarga">Harga *</label>
+                    <input type="number" id="formHarga" v-model.number="form.harga" :class="{ 'input-error': errors.harga }" placeholder="Contoh: 65000" min="0">
+                    <span v-if="errors.harga" class="error-message">{{ errors.harga }}</span>
+                </div>
+
+                <!-- Stok -->
+                <div class="filter-group">
+                    <label for="formQty">Jumlah Stok *</label>
+                    <input type="number" id="formQty" v-model.number="form.qty" :class="{ 'input-error': errors.qty }" placeholder="Contoh: 28" min="0">
+                    <span v-if="errors.qty" class="error-message">{{ errors.qty }}</span>
+                </div>
+
+                <!-- Safety Stock -->
+                <div class="filter-group">
+                    <label for="formSafety">Safety Stock *</label>
+                    <input type="number" id="formSafety" v-model.number="form.safety" :class="{ 'input-error': errors.safety }" placeholder="Contoh: 20" min="0">
+                    <span v-if="errors.safety" class="error-message">{{ errors.safety }}</span>
+                </div>
+            </div>
+
+            <!-- Catatan HTML dengan Format Buttons -->
+            <div class="filter-group">
+                <label for="formCatatan">Catatan</label>
+                        
+            <!-- Toolbar Format -->
+            <div style="display: flex; gap: 5px; margin-bottom: 8px;">
+                <button type="button" @click="insertFormat('strong')" 
+                        style="padding: 4px 8px; background: #333; color: #fff; border: 1px solid var(--border); border-radius: 4px; cursor: pointer; font-size: 0.75rem;"
+                        title="Tebal">
+                    <b>B</b>
+                </button>
+                <button type="button" @click="insertFormat('em')" 
+                        style="padding: 4px 8px; background: #333; color: #fff; border: 1px solid var(--border); border-radius: 4px; cursor: pointer; font-size: 0.75rem; font-style: italic;"
+                        title="Miring">
+                    <i>I</i>
+                </button>
+                <button type="button" @click="insertFormat('u')" 
+                        style="padding: 4px 8px; background: #333; color: #fff; border: 1px solid var(--border); border-radius: 4px; cursor: pointer; font-size: 0.75rem; text-decoration: underline;"
+                        title="Garis Bawah">
+                    U
+                </button>
+                <span style="color: var(--text-muted); font-size: 0.75rem; align-self: center; margin-left: 10px;">
+                    Klik untuk format teks
+                </span>
+            </div>
+                        
+                <textarea 
+                    id="formCatatan" 
+                    v-model="form.catatanHTML" 
+                    placeholder="Ketik catatan di sini..."
+                    rows="3"
+                style="width: 100%; padding: var(--spacing-sm); background: #333; border: 1px solid var(--border); color: var(--text-main); border-radius: 4px; font-family: var(--font-body);">
+                </textarea>
+                
+                <small style="color: var(--text-muted); display: block; margin-top: 5px;">
+                    💡 Gunakan tombol di atas atau ketik manual: &lt;em&gt;teks&lt;/em&gt;, &lt;strong&gt;teks&lt;/strong&gt;
+                </small>
+            </div>
+
+            <!-- Upload Gambar Cover -->
+            <div class="filter-group" style="margin-top: var(--spacing-md); border-top: 1px solid var(--border); padding-top: var(--spacing-md);">
+                <label for="formCover">📷 Upload Cover Buku</label>
+                <input type="file" 
+                    id="formCover" 
+                    @change="handleFileUpload" 
+                    accept="image/*" 
+                    ref="fileInput"
+                    style="width: 100%; padding: 8px; background: #333; border: 1px solid var(--border); color: var(--text-main); border-radius: 4px;">
+                <small style="color: var(--text-muted); display: block; margin-top: 5px;">
+                    Format: JPG, PNG, GIF (Max 2MB)
+                </small>
+        
+                <!-- Preview Gambar -->
+                <div v-if="form.cover" 
+                    style="margin-top: 15px; 
+                            border: 2px dashed var(--red); 
+                            padding: 15px; 
+                            border-radius: 8px; 
+                            text-align: center;
+                            background: rgba(179, 0, 0, 0.1);">
+                    <img :src="form.cover" 
+                        alt="Preview Cover" 
+                        style="max-height: 150px; 
+                                max-width: 100%; 
+                                border-radius: 4px;
+                                box-shadow: 0 4px 8px rgba(0,0,0,0.3);">
+                    <br>
+                    <button type="button" 
+                            @click="removeImage" 
+                            style="margin-top: 10px; 
+                                background: var(--red); 
+                                color: white; 
+                                border: none; 
+                                padding: 5px 15px; 
+                                border-radius: 4px; 
+                                cursor: pointer;">
+                        🗑️ Hapus Gambar
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Tombol Aksi -->
+            <div style="margin-top: var(--spacing-lg); display: flex; gap: 10px; flex-wrap: wrap;">
+                <button type="submit" class="btn btn-primary">{{ isEditing ? '💾 Update Data' : '✅ Simpan Data' }}</button>
+                <button type="button" @click="cancelForm" class="btn" style="background: #333; color: #fff;">❌ Batal</button>
+            </div>
+        </form>
+    </section>
+
+    <!-- Tombol Tambah (jika form tidak tampil) -->
+    <div v-else style="margin-bottom: var(--spacing-xxxl);">
+        <button @click="startAdd" class="btn btn-primary">➕ Tambah Data Baru</button>
+    </div>
+
+    <!-- ======================================== -->
+    <!-- 3.3 TABEL DATA STOK                      -->
+    <!-- ======================================== -->
+    <section class="table-container">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th style="width: 50px;">No</th>
+                    <th style="width: 150px;">Cover/Kode</th>
+                    <th style="width: 180px;">Judul</th>
+                    <th style="width: 130px;">Kategori</th>
+                    <th style="width: 140px;">UT-Daerah</th>
+                    <th style="width: 100px;">Lok. Rak</th>
+                    <th style="width: 110px;">Harga</th>
+                    <th style="width: 70px;">Stok</th>
+                    <th style="width: 80px;">Safety</th>
+                    <th style="width: 105px;">Status</th>
+                    <th style="width: 180px;">Catatan</th>
+                    <th style="width: 120px;">Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- List Rendering dengan v-for -->
+                <tr v-for="(item, index) in filteredAndSortedStok" :key="item.kode">
+                    <td style="text-align: center;">{{ index + 1 }}</td>
+                    <td>
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            
+                            <!-- GAMBAR (jika ada) -->
+                            <div v-if="item.cover" 
+                                style="width: 50px; height: 60px; flex-shrink: 0; border-radius: 6px; overflow: hidden; border: 1px solid var(--border); background: #1a1a1a; cursor: pointer; position: relative;"
+                                @click="viewImage(item)">
+                                <img :src="item.cover" 
+                                    style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover;">
+                            </div>
+                            
+                            <!-- PLACEHOLDER (jika tidak ada) -->
+                            <div v-else 
+                                style="width: 50px; height: 60px; flex-shrink: 0; background: #222; border-radius: 6px; display: flex; align-items: center; justify-content: center; color: #555; font-size: 0.7rem; border: 1px solid var(--border);">
+                                No Img
+                            </div>
+
+                            <!-- Kode Bahan Ajar -->
+                            <span style="font-weight: bold; font-size: 0.95rem;">{{ item.kode }}</span>
+                        </div>
+                    </td>
+                    <td>{{ item.judul }}</td>
+                    <td>{{ item.kategori }}</td>
+                    <td>{{ item.upbjj }}</td>
+                    <td>{{ item.lokasiRak }}</td>
+                    <td style="color: #00ff00;">{{ formatRupiah(item.harga) }}</td>
+                    <td style="text-align: center; font-weight: bold;">{{ item.qty }}</td>
+                    <td style="text-align: center;">{{ item.safety }}</td>
+                    
+                    <!-- Conditional Rendering: Status Stok -->
+                    <td style="text-align: center;">
+                        <span v-if="item.qty === 0" class="status-kosong">🔴 Kosong</span>
+                        <span v-else-if="item.qty < item.safety" class="status-menipis">🟠 Menipis</span>
+                        <span v-else class="status-aman">🟢 Aman</span>
+                    </td>
+                    
+                    <!-- v-html untuk catatan yang bisa format HTML -->
+                    <td><span v-html="item.catatanHTML"></span></td>
+                    
+                    <!-- Action Buttons -->
+                    <td style="text-align: center">
+                        <button @click="startEdit(item)" class="btn-action btn-edit" style= "cursor: pointer">✏️ Edit</button>
+                        <button @click="confirmDelete(item)" class="btn-action btn-delete" style= "cursor: pointer">🗑️ Hapus</button>
+                    </td>
+                </tr>
+                
+                <!-- Empty State -->
+                <tr v-if="filteredAndSortedStok.length === 0">
+                    <td colspan="12" style="text-align: center; padding: 40px; color: var(--text-muted);">⚠️ Tidak ada data yang sesuai dengan filter</td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <!-- Info Jumlah Data -->
+    <p style="margin-top: var(--spacing-md); color: var(--text-dim); font-size: var(--font-size-sm);">
+        Menampilkan {{ filteredAndSortedStok.length }} dari {{ stok.length }} data
+    </p>
+
+    <!-- ======================================== -->
+    <!-- 3.4 MODAL PREVIEW GAMBAR                 -->
+    <!-- ======================================== -->
+    <div v-if="showPreviewModal" 
+        class="modal-overlay" 
+        @click="closePreviewModal"
+        style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 9999; display: flex; justify-content: center; align-items: center; backdrop-filter: blur(5px);">
+        <div class="modal-content" 
+            @click.stop
+            style="background: linear-gradient(135deg, #1a1a1a 0%, #0a0a0a 100%); border: 2px solid var(--red); border-radius: 12px; width: 90%; max-width: 500px; box-shadow: 0 0 60px rgba(179, 0, 0, 0.6); animation: modalPop 0.3s ease; overflow: hidden;">
+            
+            <!-- Modal Header -->
+            <div style="background: linear-gradient(90deg, var(--red) 0%, var(--red-dark) 100%); padding: 20px; display: flex; align-items: center; gap: 15px; border-bottom: 2px solid rgba(255,255,255,0.1);">
+                <img src="assets/img/logo-ut.png" alt="UT" style="width: 40px; height: auto;">
+                <div>
+                    <h3 style="margin: 0; color: #fff; font-size: var(--font-size-lg);">{{ previewItem.judul }}</h3>
+                    <p style="margin: 0; color: #ffffff; font-size: var(--font-size-sm);">Kode: {{ previewItem.kode }} | Stok: {{ previewItem.qty }}</p>
+                </div>
+                <button @click="closePreviewModal" 
+                        style="margin-left: auto; background: transparent; border: none; color: #fff; font-size: 2rem; cursor: pointer; line-height: 1; transition: 0.3s;"
+                        title="Tutup">
+                    &times;
+                </button>
+            </div>
+            
+            <!-- Modal Body (Image) -->
+            <div style="padding: 30px; text-align: center; background: #000; min-height: 450px; display: flex; align-items: center; justify-content: center;">
+                <div style="width: 100%; max-width: 300px; height: 400px; display: flex; align-items: center; justify-content: center; background: #111; border-radius: 8px; overflow: hidden;">
+                    <img :src="previewItem.cover" 
+                        alt="Preview Buku" 
+                        style="width: 100%; height: 100%; object-fit: contain">
+                </div>
+            </div>
+            
+            <!-- Modal Footer -->
+            <div style="padding: 20px; text-align: center; border-top: 1px solid #333;">
+                <button @click="closePreviewModal" 
+                        class="btn btn-primary"
+                        style="padding: 12px 40px; background: var(--red); color: #fff; border: none; border-radius: 6px; font-size: var(--font-size-md); cursor: pointer; transition: 0.3s;">
+                    Tutup
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======================================== -->
+    <!-- 3.5 MODAL KONFIRMASI & NOTIFIKASI       -->
+    <!-- ======================================== -->
+    
+    <!-- Modal Konfirmasi Hapus -->
+    <div v-if="showConfirmModal" class="modal-overlay" @click="closeConfirmModal">
+        <div class="modal-content-confirm" @click.stop>
+            <div class="modal-icon-warning">⚠️</div>
+            <h3 class="modal-title">Konfirmasi Hapus</h3>
+            <p class="modal-message" v-html="confirmMessage"></p>
+            <div class="modal-actions">
+                <button @click="closeConfirmModal" class="btn-modal-cancel">Batal</button>
+                <button @click="executeDelete" class="btn-modal-delete">Hapus Stok</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Notifikasi (Success/Error) -->
+    <div v-if="showNotification" class="notification-toast" :class="notificationType">
+        <span class="notification-icon">{{ notificationIcon }}</span>
+        <span class="notification-text">{{ notificationMessage }}</span>
+    </div>
+
+</main>
+
+<!-- ============================================================ -->
+<!--                        4. FOOTER                             -->
+<!-- ============================================================ -->
+<footer class="main-footer">
+    <p>&copy; 2026 Universitas Terbuka - SITTA Vue.js - Tugas Praktik 2</p>
+</footer>
+
+<!-- ============================================================ -->
+<!--              5. VUE.JS APPLICATION LOGIC                     -->
+<!-- ============================================================ -->
+
+<!-- Load Data Dummy dari File Eksternal -->
+<script src="js/data-dummy.js"></script>
+
+<!-- Load Vue Logic untuk Halaman Stok -->
+<script src="js/stok-app.js"></script>
+
+</body>
+</html>

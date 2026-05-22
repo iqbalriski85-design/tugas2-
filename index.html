@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Menu - SITTA Vue.js</title>
+    <!-- Link ke file CSS eksternal -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ============================================================ -->
+<!--                       1. HEADER UTAMA                        -->
+<!-- Section ini muncul di semua halaman sebagai identitas sistem -->
+<!-- ============================================================ -->
+    <header class="main-header">
+        <div class="container" style="max-width: 100%; padding: 0 var(--spacing-xxl);">
+            <div class="header-top">
+                <img src="assets/img/logo-ut.png" alt="Logo UT" class="logo-img">
+                <div class="header-text">
+                    <h1>Sistem Informasi Tiras dan Transaksi Bahan Ajar</h1>
+                    <span>Universitas Terbuka - Tugas Praktik 2</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+<!-- ============================================================ -->
+<!--                       2. NAVIGASI MENU                       -->
+<!--            Berisi link/tautan ke seluruh fitur sistem        -->
+<!-- ============================================================ -->
+    <nav class="main-nav">
+        <div class="container" style="max-width: 100%; padding: 0 var(--spacing-xxl);">
+            <a href="index.html" class="nav-btn active">Menu Utama</a>
+            <a href="stok.html" class="nav-btn">📦 Stok Bahan Ajar</a>
+            <a href="tracking.html" class="nav-btn">🚚 Tracking DO</a>
+        </div>
+    </nav>
+
+<!-- ============================================================ -->
+<!--                        3. HERO SECTION                       -->
+<!--               Banner sambutan dengan background              -->
+<!-- ============================================================ -->
+    <section class="hero-section">
+        <div class="container">
+            <h2 class="hero-welcome">Selamat Datang di SITTA Universitas Terbuka</h2>
+        </div>
+    </section>
+
+<!-- ============================================================ -->
+<!--                      4. KONTEN DASHBOARD                     -->
+<!-- ============================================================ -->
+    <main class="container" id="app">
+        <section class="menu-section">
+            
+            <!-- Greeting -->
+            <div class="greeting-wrapper">
+                <img src="assets/img/logo-metal.webp" alt="Ornament" class="greeting-ornament">
+                <h2 class="menu-greeting">{{ greetingText }} {{ greetingIcon }}</h2>
+                <img src="assets/img/logo-metal.webp" alt="Ornament" class="greeting-ornament">
+            </div>
+
+            <!-- Grid Menu Navigasi Cepat -->
+            <div class="menu-grid">
+                <a href="stok.html" class="menu-card">
+                    <div class="menu-icon">📦</div>
+                    <div class="menu-name">Stok Bahan Ajar</div>
+                    <small style="color: var(--text-muted); margin-top: 5px; display: block;">
+                        Kelola data stok, filter, dan status
+                    </small>
+                </a>
+                <a href="tracking.html" class="menu-card">
+                    <div class="menu-icon">🚚</div>
+                    <div class="menu-name">Tracking DO</div>
+                    <small style="color: var(--text-muted); margin-top: 5px; display: block;">
+                        Input dan lacak Delivery Order
+                    </small>
+                </a>
+            </div>
+
+        </section>
+    </main>
+
+<!-- ============================================================ -->
+<!--                           5. FOOTER                          -->
+<!-- ============================================================ -->
+    <footer class="main-footer">
+        <p>&copy; 2026 Universitas Terbuka - SITTA Vue.js - Tugas Praktik 2</p>
+    </footer>
+
+    <!-- Vue.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/vue@2.7.14/dist/vue.js"></script>
+
+    <!-- Script untuk Greeting -->
+    <script>
+        new Vue({
+            el: '#app',
+            data: {
+            greetingText: '',
+            greetingIcon: ''
+        },
+        mounted() {
+            this.updateGreeting();
+        },
+        methods: {
+            updateGreeting() {
+                const hour = new Date().getHours();
+                
+                if (hour >= 4 && hour < 11) {
+                    this.greetingText = 'Selamat Pagi';
+                    this.greetingIcon = '☀️';
+                } else if (hour >= 11 && hour < 15) {
+                    this.greetingText = 'Selamat Siang';
+                    this.greetingIcon = '🌤️';
+                } else if (hour >= 15 && hour < 18) {
+                    this.greetingText = 'Selamat Sore';
+                    this.greetingIcon = '🌅';
+                } else {
+                    this.greetingText = 'Selamat Malam';
+                    this.greetingIcon = '🌙';
+                }
+            }
+        }
+    });
+    </script>
+
+</body>
+</html>
